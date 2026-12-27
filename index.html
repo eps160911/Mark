@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Оценка за четверть</title>
+<meta name="claude:search" content="Калькулятор оценки за четверть с учётом коэффициентов (весов) на русском языке. Вводишь оценки и коэффициент каждой, приложение умножает, складывает, делит на сумму коэффициентов и показывает точный и округлённый результат. Строки можно добавлять и удалять, данные сохраняются на устройстве. Яркий дизайн, светлая и тёмная темы.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@500;700&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f2f0ff; --surface:#fff; --text:#1b1740; --muted:#5f5a85; --line:#1b1740; --sun:#ffd23f; --bad:#ff5d73;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12102b; --surface:#1d1a42; --text:#f2f0ff; --muted:#a9a4d6; --line:#f2f0ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12102b; --surface:#1d1a42; --text:#f2f0ff; --muted:#a9a4d6; --line:#f2f0ff;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  font-size:16px; line-height:1.45; -webkit-tap-highlight-color:transparent;
+}
+main{max-width:520px; margin:0 auto; padding:20px 16px 36px}
+h1{font-family:'Unbounded','Arial Black',system-ui,sans-serif; font-weight:700; font-size:clamp(1.5rem,7vw,2rem); line-height:1.15; margin:4px 0 8px}
+.lead{margin:0 0 20px; color:var(--muted); font-weight:500}
+button{font:inherit; color:inherit; cursor:pointer; touch-action:manipulation}
+:focus-visible{outline:3px solid #7a5cff; outline-offset:2px}
+
+.result{
+  background:var(--sun); color:#1b1740;
+  border:3px solid var(--line); border-radius:22px; box-shadow:7px 7px 0 var(--line);
+  padding:18px 20px 16px; margin-bottom:28px;
+}
+.result .lab{font-weight:700; margin:0}
+.val{font-family:'Unbounded',system-ui,sans-serif; font-weight:700; font-size:clamp(3rem,17vw,4.6rem); line-height:1.1; margin:2px 0}
+.rnd{font-weight:700; margin:0}
+.stat{margin:14px 0 0; padding-top:10px; border-top:2px solid rgba(27,23,64,.35); font-size:.92rem}
+.stat div{display:flex; justify-content:space-between; gap:12px; padding:2px 0}
+.stat dt,.stat dd{margin:0}
+.stat dd{font-weight:700}
+
+.head,.row{display:grid; grid-template-columns:1fr 1fr 44px; gap:10px; align-items:center}
+.head{color:var(--muted); font-weight:700; font-size:.9rem; margin-bottom:8px}
+.row{margin-bottom:10px}
+input{
+  width:100%; height:52px; text-align:center; font:inherit; font-weight:700; font-size:1.3rem;
+  color:var(--text); background:var(--surface);
+  border:2px solid var(--line); border-radius:12px; padding:0 8px;
+}
+input::placeholder{color:var(--muted); opacity:.5}
+input.bad{border-color:var(--bad); box-shadow:0 0 0 3px var(--bad)}
+.x{width:44px; height:44px; background:transparent; border:2px solid var(--line); border-radius:50%; font-size:1rem; font-weight:700}
+
+.actions{display:flex; flex-wrap:wrap; gap:12px; margin-top:16px}
+.btn{
+  background:var(--line); color:var(--bg); border:3px solid var(--line); border-radius:999px;
+  padding:11px 22px; font-weight:700; box-shadow:4px 4px 0 rgba(0,0,0,.25);
+}
+.btn:active{transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(0,0,0,.25)}
+.btn.alt{background:transparent; color:var(--text); box-shadow:none}
+.note{margin:22px 0 0; color:var(--muted); font-size:.88rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Оценка за четверть</h1>
+  <p class="lead">Введите оценки и коэффициент каждой. Итог — сумма всех «оценка × коэффициент», делённая на сумму коэффициентов.</p>
+
+  <section class="result" aria-live="polite">
+    <p class="lab">Средняя оценка</p>
+    <p class="val" id="val">—</p>
+    <p class="rnd" id="rnd"></p>
+    <dl class="stat" id="stat" hidden>
+      <div><dt>Учтено оценок</dt><dd id="sN"></dd></div>
+      <div><dt>Сумма «оценка × коэффициент»</dt><dd id="sSum"></dd></div>
+      <div><dt>Сумма коэффициентов</dt><dd id="sW"></dd></div>
+    </dl>
+  </section>
+
+  <div class="head"><span>Оценка</span><span>Коэффициент</span><span></span></div>
+  <div id="rows"></div>
+
+  <div class="actions">
+    <button class="btn" id="add" type="button">Добавить оценку</button>
+    <button class="btn alt" id="clr" type="button">Очистить</button>
+  </div>
+  <p class="note">Дроби можно писать через запятую или точку. Строки, где что-то введено неверно, подсвечиваются и в расчёт не попадают.</p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), box=$('rows');
+const fresh=()=>({g:'',c:'1'});
+let rows=[fresh(),fresh(),fresh()];
+try{
+  const s=JSON.parse(localStorage.getItem('grades-rows'));
+  if(Array.isArray(s)&&s.length)rows=s.map(r=>({g:String(r.g??''),c:String(r.c??'')}));
+}catch(e){}
+const save=()=>{try{localStorage.setItem('grades-rows',JSON.stringify(rows))}catch(e){}};
+const num=s=>{const t=String(s).trim().replace(',','.');return t===''?NaN:Number(t)};
+const fmt=x=>(Math.round(x*100)/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
+const rowOk=r=>!isNaN(num(r.g))&&num(r.c)>0;
+
+function mark(row,r){
+  const g=r.g.trim()!=='', c=r.c.trim()!=='';
+  row.children[0].classList.toggle('bad',g&&isNaN(num(r.g)));
+  row.children[1].classList.toggle('bad',(c&&!(num(r.c)>0))||(g&&!c));
+}
+
+function calc(){
+  let s=0,w=0,n=0;
+  rows.forEach(r=>{if(rowOk(r)){const c=num(r.c);s+=num(r.g)*c;w+=c;n++}});
+  const has=w>0, avg=has?s/w:0;
+  $('val').textContent=has?fmt(avg):'—';
+  $('rnd').textContent=has?'Округлённо: '+Math.round(Math.round(avg*100)/100):'Введите оценки и коэффициенты';
+  $('stat').hidden=!has;
+  $('sN').textContent=n; $('sSum').textContent=fmt(s); $('sW').textContent=fmt(w);
+}
+
+function render(){
+  box.textContent='';
+  rows.forEach((r,i)=>{
+    const d=document.createElement('div'); d.className='row'; d.dataset.i=i;
+    d.innerHTML=`<input data-f="g" inputmode="decimal" autocomplete="off" placeholder="5" aria-label="Оценка ${i+1}"><input data-f="c" inputmode="decimal" autocomplete="off" placeholder="1" aria-label="Коэффициент ${i+1}"><button class="x" type="button" data-del="${i}" aria-label="Удалить строку ${i+1}">✕</button>`;
+    d.children[0].value=r.g; d.children[1].value=r.c;
+    box.append(d); mark(d,r);
+  });
+  calc();
+}
+
+box.addEventListener('input',e=>{
+  const el=e.target; if(!el.dataset.f)return;
+  const clean=(el.value.match(/^\d*[.,]?\d*/)||[''])[0];
+  if(clean!==el.value)el.value=clean;
+  const row=el.closest('.row'), r=rows[+row.dataset.i];
+  r[el.dataset.f]=clean; mark(row,r); calc(); save();
+});
+
+box.addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]'); if(!b)return;
+  rows.splice(+b.dataset.del,1);
+  if(!rows.length)rows.push(fresh());
+  render(); save();
+});
+
+function addRow(){
+  rows.push(fresh()); render(); save();
+  box.lastElementChild.children[0].focus();
+}
+
+box.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.dataset.f)return;
+  e.preventDefault();
+  const row=e.target.closest('.row');
+  if(e.target.dataset.f==='g')row.children[1].focus();
+  else if(row.nextElementSibling)row.nextElementSibling.children[0].focus();
+  else addRow();
+});
+
+$('add').addEventListener('click',addRow);
+
+let armed=false;
+$('clr').addEventListener('click',()=>{
+  const b=$('clr');
+  if(armed){rows=[fresh(),fresh(),fresh()]; armed=false; b.textContent='Очистить'; render(); save(); return}
+  armed=true; b.textContent='Точно очистить?';
+  setTimeout(()=>{armed=false; b.textContent='Очистить'},3000);
+});
+
+render();
+</script>
+</body>
+</html>
